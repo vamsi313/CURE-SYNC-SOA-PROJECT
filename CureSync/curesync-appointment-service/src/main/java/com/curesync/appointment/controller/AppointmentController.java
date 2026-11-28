@@ -60,7 +60,6 @@ public class AppointmentController {
             @RequestParam AppointmentStatus status) {
         return ResponseEntity.ok(appointmentService.updateAppointmentStatus(id, status));
     }
-
     @DeleteMapping("/{id}/cancel")
     @Operation(summary = "Cancel an appointment")
     public ResponseEntity<Void> cancelAppointment(@PathVariable Long id) {
