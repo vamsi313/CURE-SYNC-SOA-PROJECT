@@ -2,6 +2,7 @@ package com.curesync.doctor.controller;
 
 import com.curesync.doctor.dto.CreateDoctorRequest;
 import com.curesync.doctor.dto.DoctorDto;
+import com.curesync.doctor.dto.DoctorWithSlotsDto;
 import com.curesync.doctor.service.DoctorService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -15,7 +16,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/doctors")
-@Tag(name = "Doctor Controller", description = "Endpoints for managing doctor profiles")
+@Tag(name = "Doctor Controller", description = "Endpoints for managing doctor profiles, specializations, and available slots")
 public class DoctorController {
 
     @Autowired
@@ -56,6 +57,19 @@ public class DoctorController {
     @Operation(summary = "Search doctors by specialization")
     public ResponseEntity<List<DoctorDto>> searchBySpecialization(@RequestParam String specialization) {
         return ResponseEntity.ok(doctorService.searchBySpecialization(specialization));
+    }
+
+    @GetMapping("/specialization-with-slots")
+    @Operation(summary = "Display doctors matching specialization along with consultation fees and available schedule slots")
+    public ResponseEntity<List<DoctorWithSlotsDto>> getDoctorsWithAvailableSlots(
+            @RequestParam(defaultValue = "General Physician") String specialization) {
+        return ResponseEntity.ok(doctorService.getDoctorsWithAvailableSlotsBySpecialization(specialization));
+    }
+
+    @GetMapping("/general-physicians")
+    @Operation(summary = "Displays doctors matching General Physician specialization along with their available slots and consultation fees")
+    public ResponseEntity<List<DoctorWithSlotsDto>> getGeneralPhysicians() {
+        return ResponseEntity.ok(doctorService.getGeneralPhysiciansWithSlots());
     }
 
     @PutMapping("/{id}")

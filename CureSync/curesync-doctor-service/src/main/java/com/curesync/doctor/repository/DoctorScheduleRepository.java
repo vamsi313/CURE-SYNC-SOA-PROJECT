@@ -14,5 +14,6 @@ public interface DoctorScheduleRepository extends JpaRepository<DoctorSchedule, 
     List<DoctorSchedule> findByDoctorId(Long doctorId);
     List<DoctorSchedule> findByDoctorIdAndDate(Long doctorId, LocalDate date);
     List<DoctorSchedule> findByDoctorIdAndDateAndAvailableTrue(Long doctorId, LocalDate date);
+    List<DoctorSchedule> findByDoctorIdAndAvailableTrue(Long doctorId);
     Optional<DoctorSchedule> findByDoctorIdAndDateAndStartTime(Long doctorId, LocalDate date, LocalTime startTime);
 }
