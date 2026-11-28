@@ -1,0 +1,173 @@
+version: '3.8'
+
+services:
+  # ==============================================================================
+  # 1. PostgreSQL Database Service
+  # ==============================================================================
+  postgres-db:
+    image: postgres:16-alpine
+    container_name: curesync-postgres
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: vamsi123
+    ports:
+      - "5433:5432"
+    volumes:
+      - ./init-db.sql:/docker-entrypoint-initdb.d/init-db.sql
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - curesync-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ==============================================================================
+  # 2. Eureka Service Discovery Server
+  # ==============================================================================
+  eureka-server:
+    build:
+      context: ./curesync-eureka-server
+      dockerfile: Dockerfile
+    container_name: curesync-eureka-server
+    restart: always
+    ports:
+      - "8761:8761"
+    environment:
+      - SERVER_PORT=8761
+      - EUREKA_CLIENT_REGISTER_WITH_EUREKA=false
+      - EUREKA_CLIENT_FETCH_REGISTRY=false
+    networks:
+      - curesync-network
+
+  # ==============================================================================
+  # 3. Authentication Microservice (JWT & Security)
+  # ==============================================================================
+  auth-service:
+    build:
+      context: ./curesync-auth-service
+      dockerfile: Dockerfile
+    container_name: curesync-auth-service
+    restart: always
+    ports:
+      - "8081:8081"
+    environment:
+      - SERVER_PORT=8081
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres-db:5432/curesync_auth
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=vamsi123
+      - EUREKA_SERVER_URL=http://eureka-server:8761/eureka/
+    depends_on:
+      postgres-db:
+        condition: service_healthy
+      eureka-server:
+        condition: service_started
+    networks:
+      - curesync-network
+
+  # ==============================================================================
+  # 4. Doctor Management Microservice
+  # ==============================================================================
+  doctor-service:
+    build:
+      context: ./curesync-doctor-service
+      dockerfile: Dockerfile
+    container_name: curesync-doctor-service
+    restart: always
+    ports:
+      - "8083:8083"
+    environment:
+      - SERVER_PORT=8083
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres-db:5432/curesync_doctor
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=vamsi123
+      - EUREKA_SERVER_URL=http://eureka-server:8761/eureka/
+    depends_on:
+      postgres-db:
+        condition: service_healthy
+      eureka-server:
+        condition: service_started
+    networks:
+      - curesync-network
+
+  # ==============================================================================
+  # 5. Appointment Management Microservice
+  # ==============================================================================
+  appointment-service:
+    build:
+      context: ./curesync-appointment-service
+      dockerfile: Dockerfile
+    container_name: curesync-appointment-service
+    restart: always
+    ports:
+      - "8084:8084"
+    environment:
+      - SERVER_PORT=8084
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres-db:5432/curesync_appointment
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=vamsi123
+      - EUREKA_SERVER_URL=http://eureka-server:8761/eureka/
+    depends_on:
+      postgres-db:
+        condition: service_healthy
+      eureka-server:
+        condition: service_started
+    networks:
+      - curesync-network
+
+  # ==============================================================================
+  # 6. Billing Microservice
+  # ==============================================================================
+  billing-service:
+    build:
+      context: ./curesync-billing-service
+      dockerfile: Dockerfile
+    container_name: curesync-billing-service
+    restart: always
+    ports:
+      - "8085:8085"
+    environment:
+      - SERVER_PORT=8085
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres-db:5432/curesync_billing
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=vamsi123
+      - EUREKA_SERVER_URL=http://eureka-server:8761/eureka/
+    depends_on:
+      postgres-db:
+        condition: service_healthy
+      eureka-server:
+        condition: service_started
+    networks:
+      - curesync-network
+
+  # ==============================================================================
+  # 7. Spring Cloud API Gateway (Reverse Proxy Entry Point)
+  # ==============================================================================
+  api-gateway:
+    build:
+      context: ./curesync-api-gateway
+      dockerfile: Dockerfile
+    container_name: curesync-api-gateway
+    restart: always
+    ports:
+      - "8080:8080"
+    environment:
+      - SERVER_PORT=8080
+      - EUREKA_SERVER_URL=http://eureka-server:8761/eureka/
+    depends_on:
+      eureka-server:
+        condition: service_started
+      auth-service:
+        condition: service_started
+    networks:
+      - curesync-network
+
+networks:
+  curesync-network:
+    driver: bridge
+
+volumes:
+  postgres_data:
+    driver: local
