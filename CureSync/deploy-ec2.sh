@@ -5,13 +5,13 @@ echo "=========================================================="
 echo "   CureSync Microservices - Automated Cloud Deployment"
 echo "=========================================================="
 
-echo "[0/5] Setting up 4GB Swap Space for smooth multi-service execution..."
+echo "[0/5] Setting up 1GB Swap Space..."
 if [ ! -f /swapfile ]; then
-    sudo fallocate -l 4G /swapfile || sudo dd if=/dev/zero of=/swapfile bs=1M count=4096
+    sudo fallocate -l 1G /swapfile || sudo dd if=/dev/zero of=/swapfile bs=1M count=1024
     sudo chmod 600 /swapfile
     sudo mkswap /swapfile
     sudo swapon /swapfile
-    echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
+    echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab || true
 fi
 
 echo "[1/5] Installing Docker, Docker Compose, OpenJDK 17, and Maven..."
