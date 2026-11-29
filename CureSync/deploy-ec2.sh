@@ -5,28 +5,20 @@ echo "=========================================================="
 echo "   CureSync Microservices - Automated Cloud Deployment"
 echo "=========================================================="
 
-echo "[0/5] Setting up 1GB Swap Space..."
-if [ ! -f /swapfile ]; then
-    sudo fallocate -l 1G /swapfile || sudo dd if=/dev/zero of=/swapfile bs=1M count=1024
-    sudo chmod 600 /swapfile
-    sudo mkswap /swapfile
-    sudo swapon /swapfile
-    echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab || true
-fi
+echo "[1/4] Installing Docker, Docker Compose, Headless Java 17, and Maven..."
+sudo apt-get clean
+sudo apt-get update -y
+sudo apt-get install -y --no-install-recommends openjdk-17-jdk-headless maven docker.io docker-compose
 
-echo "[1/5] Installing Docker, Docker Compose, OpenJDK 17, and Maven..."
-sudo apt update -y
-sudo apt install -y docker.io docker-compose openjdk-17-jdk maven
-
-echo "[2/5] Enabling Docker service..."
+echo "[2/4] Enabling Docker service..."
 sudo systemctl enable --now docker
 sudo usermod -aG docker $USER || true
 
-echo "[3/5] Building microservice JARs..."
+echo "[3/4] Building microservice JARs..."
 export MAVEN_OPTS="-Xmx1024m"
 mvn clean package -DskipTests
 
-echo "[4/5] Starting all containers with Docker Compose..."
+echo "[4/4] Starting all containers with Docker Compose..."
 sudo docker-compose down || true
 sudo docker-compose up --build -d
 
